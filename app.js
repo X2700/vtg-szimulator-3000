@@ -334,7 +334,7 @@ Teendő: ${intro} Mondd ki a témakört, aztán tedd fel a kérdést szó szerin
   };
   function done(r) {
     const bad = r.status === 'failed' && r.status_details?.error;
-    if (bad) { const c = bad.code || bad.type; return /quota/.test(c) ? trouble('quota') : /rate_limit/.test(c) ? trouble('rate') : again(c); }
+    if (bad) { const c = bad.code || bad.type; return /quota|credit_balance/.test(c) ? trouble('quota') : /rate_limit/.test(c) ? trouble('rate') : again(c); }
     const said = (r.output || []).flatMap(o => o.content || []).map(c => c.transcript || '').join(' ');
     // akkor tekintjük feltettnek a kérdést, ha tényleg az hangzott el, vagy ha a játékos beleszólt
     if (state.it && !state.asked) state.asked = r.status === 'cancelled' || L.similar(shown(), said) >= .5;

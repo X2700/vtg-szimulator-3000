@@ -126,6 +126,6 @@
   /** Rossz kulcsnál az OpenAI válaszát a böngésző nem adja oda, csak hálózati hibát jelez. Kulcs nélküli próbával derül ki, hogy az internet jó-e. */
   const blocked = async e => new EloHiba(e.name !== 'AbortError' && await Promise.race([fetch('https://api.openai.com/v1/models').then(() => true, () => false), wait(8000)]) ? 'refused' : 'net', e.name);
   const why = async r => { try { return (await r.clone().json()).error || {}; } catch { return {}; } };
-  const toHiba = (s, e) => new EloHiba(e.code === 'insufficient_quota' || e.type === 'insufficient_quota' ? 'quota' : s === 401 ? 'key' : s === 403 ? 'perm' : s === 429 ? 'rate' : e.code === 'model_not_found' || s === 404 ? 'model' : 'openai', `${s} ${e.code || ''} ${String(e.message || '').replace(/sk-\S+/g, 'sk-…').slice(0, 160)}`);
+  const toHiba = (s, e) => new EloHiba(/quota|credit_balance/.test(`${e.code} ${e.type}`) ? 'quota' : s === 401 ? 'key' : s === 403 ? 'perm' : s === 429 ? 'rate' : e.code === 'model_not_found' || s === 404 ? 'model' : 'openai', `${s} ${e.code || ''} ${String(e.message || '').replace(/sk-\S+/g, 'sk-…').slice(0, 160)}`);
   window.Elo = Object.assign(Elo, { Hiba: EloHiba, wait });
 }
