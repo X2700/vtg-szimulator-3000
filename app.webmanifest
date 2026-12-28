@@ -1,0 +1,24 @@
+{
+ "name": "Vágó Takács Gábor Szimulátor 3000",
+ "short_name": "VTG 3000",
+ "lang": "hu",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#443c38",
+ "theme_color": "#b9835a",
+ "icons": [
+  {
+   "src": "ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

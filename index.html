@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Vágó Takács Gábor Szimulátor 3000</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org; connect-src 'self' https://api.openai.com https://hu.wikipedia.org; media-src 'self' blob: mediastream:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Szóban játszható magyar műveltségi kvíz, fanyar játékvezetővel.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VTG 3000">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="app.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="icon" href="ikon-180.png">
+<meta name="theme-color" content="#b9835a">
+<link rel="preload" href="betuk/doto.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Doto;font-weight:100 900;font-display:swap;src:url(betuk/doto-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:Doto;font-weight:100 900;font-display:swap;src:url(betuk/doto.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+@font-face{font-family:Mono;font-weight:400 700;font-display:swap;src:url(betuk/mono-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4}
+@font-face{font-family:Mono;font-weight:400 700;font-display:swap;src:url(betuk/mono.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+:root{color-scheme:dark;--ink:#f6f1ea;--mute:#a9a39b;--dim:#5b5753;--line:#ffffff1f;--hot:#ff5426;--good:#86e39a;--tile:linear-gradient(170deg,#211c18,#131415 45%,#0c0f12)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{background:#2b2826}
+body{margin:0;color:var(--ink);font:16px/1.45 Mono,ui-monospace,Menlo,monospace;overflow:hidden;-webkit-text-size-adjust:100%;
+background:radial-gradient(90% 46% at 0 0,#ffc98c 0,#cf8f5cdd 30%,#8f684b88 62%,transparent),linear-gradient(178deg,#8b6a52,#6b574a 34%,#443c38 66%,#222223) #443c38}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+[hidden]{display:none!important}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dot{font-family:Doto,Mono,monospace;font-weight:900;font-variation-settings:'ROND' 100}
+.tile{background:var(--tile);border-radius:18px;box-shadow:inset 0 1px 0 #ffffff1c,inset 0 0 0 1px #ffffff0a,0 10px 22px -8px #0009,0 3px 5px #0005}
+.lab{font-size:13px;line-height:1.3;color:var(--mute);text-transform:uppercase;letter-spacing:.02em}
+#app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));max-width:680px;margin:auto}
+
+/* fejléc */
+#top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-left:6px}
+h1{margin:0;font-size:21px;line-height:1.08;color:#fff;text-shadow:0 1px 5px #4a260a99}
+h1 span{display:block}
+#top .r{display:flex;gap:2px;flex:none}
+.ico{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.ico svg{width:24px;height:24px}
+body[data-ph=start] #app{grid-template-rows:auto minmax(0,1fr)}
+body[data-ph=start] :is(#row,#panel){display:none}
+body[data-ph=start] h1{font-size:clamp(22px,6.45vw,42px)}
+
+
+/* állapotsor */
+#row{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:10px}
+#agent{padding:12px 14px 10px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:2px 14px;align-items:center;min-height:138px}
+#live{min-height:78px;display:grid;align-content:center;gap:3px}
+#stat{font-size:22px;line-height:1.02;overflow-wrap:break-word}
+#heard{font-size:14px;line-height:1.3;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#wave{grid-column:1/-1;width:100%;height:28px;display:block}
+.face{width:76px;height:76px;overflow:visible;stroke-width:2.6}
+.face .rim{stroke-dasharray:0 6.28;color:var(--ink)}
+.face .eyes{color:var(--hot);stroke-width:3.4;stroke-dasharray:0 4;transform-origin:50% 44%}
+.face .lip{stroke-dasharray:0 5;color:var(--mute);transform-origin:50% 68%}
+body[data-ph=listen] .face .eyes{animation:blink 4.2s infinite}
+body[data-ph=hear] .face .eyes{transform:scaleY(1.7)}
+body[data-ph=speak] .face .lip{color:var(--ink);animation:talk .26s ease-in-out infinite alternate}
+body[data-ph=check] .face .eyes{animation:look 1.1s ease-in-out infinite alternate}
+body[data-ph=check] .face .rim{animation:spin 6s linear infinite;transform-origin:50% 50%}
+body[data-ph=pause] .face{opacity:.55}body[data-ph=pause] .face .eyes{transform:scaleY(.1)}
+body[data-v=ok] .face .lip{color:var(--good);transform:scaleY(2.2)}body[data-v=no] .face .lip{color:var(--hot);transform:scaleY(-2)}
+@keyframes blink{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}@keyframes talk{from{transform:scaleY(-.6)}to{transform:scaleY(2.4)}}@keyframes look{from{transform:translateX(-6px)}to{transform:translateX(6px)}}@keyframes spin{to{transform:rotate(1turn)}}
+#tally{padding:12px 12px 10px;display:flex;flex-direction:column}
+#score{font-size:30px;line-height:1.1;margin-top:8px;white-space:nowrap;letter-spacing:-.06em}
+#run{margin-top:auto;display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#run i{aspect-ratio:1;border-radius:50%;background:#ffffff1c}
+#run .ok{background:var(--ink)}#run .no{background:var(--hot)}#run .pass{background:#8b857e}
+
+/* kérdéskártyák */
+#stage{position:relative;min-height:0}
+#cards{height:100%;display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px}
+#cards::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;padding:16px 18px 22px;overflow-y:auto;overscroll-behavior-y:contain;display:flex;flex-direction:column}
+.card.new{animation:deal .38s cubic-bezier(.2,.8,.2,1)}@keyframes deal{from{opacity:0;transform:translateX(26px)}}
+.card .t{display:flex;gap:10px;align-items:baseline;color:var(--ink)}
+.card .t b{font-size:19px;line-height:1}
+.card h2{margin:16px 0 0;font-size:clamp(21px,5.9vw,30px);line-height:1.26;font-weight:500;letter-spacing:-.035em;text-wrap:pretty}
+.card:not(.done){position:relative}.card:not(.done)::after{content:"?";position:absolute;right:16px;bottom:12px;font:900 min(24vh,210px)/.8 Doto,monospace;font-variation-settings:'ROND' 100;color:#ffffff17;pointer-events:none}.card h2{position:relative;z-index:1}
+.card.done h2{margin-top:10px;font-size:17px;line-height:1.35;color:#d5cfc7;letter-spacing:-.02em}
+.res{margin-top:14px}
+.verd{font-weight:600}.ok .verd{color:var(--good)}.no .verd{color:var(--hot)}
+.said{color:var(--mute);font-size:14px}
+.ans{font-size:clamp(31px,9vw,46px);line-height:1;margin:6px 0 14px;overflow-wrap:break-word;letter-spacing:-.03em}
+figure{margin:0 0 14px}
+.pic{position:relative;padding:9px}
+.pic::before,.pic::after{content:"";position:absolute;inset:0;pointer-events:none;border:2px solid var(--ink);-webkit-mask:conic-gradient(#000 0 0) 0 0/20px 20px no-repeat,conic-gradient(#000 0 0) 100% 100%/20px 20px no-repeat;mask:conic-gradient(#000 0 0) 0 0/20px 20px no-repeat,conic-gradient(#000 0 0) 100% 100%/20px 20px no-repeat}
+.pic::after{transform:scaleX(-1)}
+figure img{display:block;width:100%;height:clamp(170px,29vh,340px);object-fit:cover;object-position:50% 28%;border-radius:4px;background:#222}
+figure img.whole{object-fit:contain;background:#f4f1ec}
+figcaption{font-size:13px;line-height:1.35;color:var(--mute);margin-top:10px;overflow-wrap:anywhere}
+.d{margin:0}.card a{color:inherit;text-underline-offset:3px}
+.fix,.pill{align-self:flex-start;margin-top:14px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #ffffff4d;font-weight:500}
+.see{display:inline-flex;align-items:center;margin:0 0 14px;text-decoration:none}#hist .see{margin:0 0 6px 28px}
+#back{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:#141312;font-weight:600;box-shadow:0 4px 14px #0008}
+
+/* kezdőlap */
+#cover{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:2px 14px 0;margin:-2px -14px 0}
+#cover .lead{margin:0 0 2px 5px;display:flex;gap:9px;align-items:baseline;text-shadow:0 1px 4px #3a1d0899;color:#fff}
+#cover .lead::before,.live::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--hot);box-shadow:0 0 8px #ff5426aa}
+#logo,#two{transform:perspective(1000px) rotateX(3deg) rotateY(6deg) rotateZ(1deg)}
+#logo{padding:14px 18px;display:grid;place-items:center}
+#logo img{display:block;width:min(100%,300px);height:auto}
+#two{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:12px}
+#two .tile{padding:14px 14px 15px}
+#two ul{list-style:none;margin:9px 0 0;padding:0;display:grid;gap:7px;font-size:15px;line-height:1.25}
+#two ul small{display:block;color:var(--mute);font-size:13px}
+#ring{display:flex;flex-direction:column;align-items:center}
+#ring .lab{align-self:flex-start}
+#ring div{position:relative;margin:auto;width:min(100%,128px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
+#ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#ring b{font-size:33px;line-height:1;letter-spacing:-.06em}
+#msg{margin:0;padding:14px;color:#ffb39c}
+#cover .acts{position:sticky;bottom:0;margin-top:auto;padding:10px 0 4px;display:grid;gap:4px;justify-items:center}
+.go{display:grid;justify-items:center;gap:8px;font-weight:600;font-size:18px;padding:0 20px;text-shadow:0 1px 4px #0009}
+.go i{width:84px;height:84px;border-radius:50%;border:2.5px solid var(--hot);display:grid;place-items:center;background:var(--tile);box-shadow:0 0 0 7px #ff54261f,0 8px 20px #0007}
+.go svg{width:32px;height:32px;color:var(--hot);fill:var(--hot);margin-left:5px}
+.go:disabled i{border-style:dotted;border-width:4px;animation:spin 5s linear infinite}.go:disabled svg{visibility:hidden}
+.alt{min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 4px #0009}
+
+/* kezelőpanel */
+#panel{padding:12px 10px 10px}
+#keys{display:grid;grid-template-columns:1fr 1fr 92px 1fr 1fr;align-items:center;gap:2px}
+#keys button:not(#eye){min-height:62px;display:grid;justify-items:center;align-content:center;gap:5px;font-size:13px;letter-spacing:-.03em;border-radius:12px}
+#keys button:not(#eye):active{background:#ffffff17}
+#keys svg{width:25px;height:25px}
+#eye{position:relative;justify-self:center;width:88px;height:88px;border-radius:50%;padding:0;display:grid;place-items:center;color:var(--hot)}
+#eye .o{position:absolute;inset:0;width:100%;height:100%;stroke-width:2.2;stroke-dasharray:0 5.2;color:#8d867f}
+#eye .o circle:last-child{color:var(--ink);stroke:var(--hot);stroke-dasharray:none;stroke-width:1.8}
+#eye .s{grid-area:1/1;width:30px;height:30px;opacity:0}
+body:is([data-ph=listen],[data-ph=hear]) #eye .mic,body[data-ph=speak] #eye .stop,body[data-ph=pause] #eye .play,body[data-ph=after] #eye .fwd,body[data-ph=check] #eye .wait{opacity:1}
+#eye :is(.stop,.play,.fwd){fill:currentColor}
+body:is([data-ph=listen],[data-ph=check]) #eye .o circle:not(:last-child){animation:spin 24s linear infinite;transform-origin:50% 50%}
+body[data-ph=hear] #eye .o circle:not(:last-child){color:var(--hot)}
+form{display:flex;gap:8px;margin-top:9px}
+#typed{flex:1;height:46px;border-radius:23px;border:1px solid var(--line);padding:0 17px;background:#0000004d;font-size:16px;letter-spacing:-.02em}
+#typed::placeholder{color:var(--mute);opacity:1}
+form button{min-width:88px;height:46px;border-radius:23px;border:1px solid #ffffff4d;font-weight:500}
+
+/* megválaszolt kérdésnél a képé és a leírásé a hely */
+body[data-v] #agent{min-height:0;padding:8px 14px;grid-template-columns:46px minmax(0,1fr)}
+body[data-v] .face{width:46px;height:46px}
+body[data-v] :is(#wave,#run,#tally .lab){display:none}
+body[data-v] #live{min-height:46px}body[data-v] #stat{font-size:20px}body[data-v] #heard{-webkit-line-clamp:1}
+body[data-v] #tally{padding:8px;justify-content:center;align-items:center}body[data-v] #score{margin:0}
+body[data-v]:not([data-type]) #f{display:none}
+body[data-v] #keys button:not(#eye){opacity:.4}
+/* lapok */
+dialog{width:min(100%,640px);max-width:100%;max-height:88dvh;margin:auto auto 0;border:0;border-radius:22px 22px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom));color:var(--ink);overflow-y:auto;background:var(--tile);box-shadow:inset 0 1px 0 #ffffff2b}
+dialog::backdrop{background:#1a120ccc}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+dialog h2{margin:0;font-size:27px;line-height:1.05}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,168px);gap:12px;align-items:center;min-height:60px;padding-block:9px;border-top:1px solid var(--line)}
+.row small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.row input[type=checkbox]{justify-self:end;width:28px;height:28px;accent-color:var(--hot)}
+.row input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+.row select{height:44px;font-size:16px;letter-spacing:-.03em;border-radius:10px;border:1px solid #ffffff4d;background:#17181a;padding:0 8px;width:100%}
+.big{width:100%;min-height:50px;border-radius:25px;border:1.5px solid var(--hot);font-weight:500;margin-top:12px}
+.big:disabled{border-color:var(--dim);color:var(--mute)}
+.fine{font-size:13px;line-height:1.4;color:var(--mute);margin:16px 0 0}
+#cover:has(#msg:not([hidden])) #two{display:none}
+.p{margin:4px 0 12px}.steps{margin:0;padding:0 0 0 24px;display:grid;gap:10px}.steps a{color:#fff;text-underline-offset:3px}
+#fKey{margin-top:16px}#kKey{flex:1;height:50px;border-radius:25px;border:1px solid #ffffff4d;padding:0 17px;background:#0000004d;font-size:16px}#fKey button{height:50px;border-radius:25px;background:var(--hot);border:0;color:#141312;font-weight:600}
+#kTip{color:#ffb39c;margin:10px 0 0;min-height:1.45em}
+.num{font-size:24px;justify-self:end}.kbtn{display:flex;gap:8px;justify-content:flex-end}.kbtn .pill{margin:0;padding:0 14px}
+#dSet .row:has(.kbtn){grid-template-columns:minmax(0,1fr) auto}
+#diag{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Mono,monospace}summary{cursor:pointer;min-height:32px}
+#sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 0 14px}
+#sum b{display:block;font-size:32px;line-height:1.1;letter-spacing:-.05em}
+#find{width:100%;height:48px;border-radius:24px;border:1px solid #ffffff4d;background:#0000004d;padding:0 18px;font-size:16px;margin-bottom:8px}
+#hist>p{color:var(--mute)}
+#hist details{border-top:1px solid var(--line);padding:11px 0}
+#hist summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;font-size:15px}
+#hist summary::-webkit-details-marker{display:none}
+#hist summary b{display:block;font-weight:600;color:#fff}#hist .ok{color:var(--good)}#hist .no{color:var(--hot)}
+#hist details p{margin:8px 0 10px 28px;color:var(--mute);font-size:15px}#hist figure{margin-left:28px}
+@media(max-height:719px){#agent{min-height:0;padding:9px 12px 7px}.face{width:62px;height:62px}#agent{grid-template-columns:62px minmax(0,1fr)}#live{min-height:62px}#stat{font-size:20px}#wave{height:20px}#eye{width:76px;height:76px}#keys button:not(#eye){min-height:54px}#app{gap:8px}.card{padding:13px 16px 16px}#logo img{width:min(100%,250px)}.go i{width:70px;height:70px}}
+@media(min-height:820px){#logo img{width:min(100%,384px)}#two{flex:0 1 270px}}
+@media(max-width:380px){#keys{grid-template-columns:1fr 1fr 78px 1fr 1fr}#keys button:not(#eye){letter-spacing:-.08em}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-ph="start">
+<div id="app">
+  <header id="top">
+    <h1 class="dot"><span>Vágó Takács Gábor</span><span>Szimulátor 3000</span></h1>
+    <div class="r">
+      <button class="ico" id="bHist" aria-label="Eddigi kérdések"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg></button>
+      <button class="ico" id="bSet" aria-label="Beállítások"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+    </div>
+  </header>
+
+  <section id="row">
+    <div id="agent" class="tile">
+      <svg class="face" viewBox="0 0 80 80" aria-hidden="true"><circle class="rim" cx="40" cy="40" r="36"/><path class="eyes" d="M22 35h8.1M50 35h8.1"/><path class="lip" d="M28 54q12 5 24.5 0"/></svg>
+      <div id="live" role="status" aria-live="polite"><div id="stat" class="dot">Készen állok</div><div id="heard"></div></div>
+      <canvas id="wave" aria-hidden="true"></canvas>
+    </div>
+    <div id="tally" class="tile"><span class="lab">Állás</span><span id="score" class="dot" aria-label="Helyes válaszok ebben a játékban">0 / 0</span><div id="run" aria-hidden="true"></div></div>
+  </section>
+
+  <main id="stage">
+    <div id="cards" tabindex="0" aria-label="Kérdések, lapozható"></div>
+    <button id="back" hidden>Vissza a kérdéshez</button>
+    <section id="cover">
+      <p class="lead">Én kérdezek, te hangosan válaszolsz</p>
+      <div id="logo" class="tile"><img src="logo.webp" width="1220" height="850" alt="Vágó Takács Gábor Szimulátor 3000, szándékosan csúnya logó"></div>
+      <div id="two">
+        <div class="tile"><span class="lab">Ezt mondhatod</span>
+          <ul><li>„Ismételd meg”</li><li>„Tedd fel máshogy”</li><li>„Segíts”<small>első betű</small></li><li>„Passz”<small>megmondom</small></li><li>„Szünet”</li></ul></div>
+        <div id="ring" class="tile"><span class="lab">Vár rád</span><div><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="55" pathLength="300" stroke-width="3.2" stroke-dasharray="0 5"/><circle id="arc" cx="60" cy="60" r="47" pathLength="240" stroke-width="3" stroke="#ff5426" stroke-dasharray="0 5"/></svg><span><b id="ringN" class="dot">…</b><span class="lab" style="display:block">kérdés</span></span></div></div>
+      </div>
+      <p id="msg" class="tile" role="status" hidden></p>
+      <div class="acts">
+        <button class="go" id="go" disabled><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l13 8-13 8z"/></svg></i><span id="goT">Betöltöm a kérdéseket</span></button>
+        <button class="alt" id="goType" hidden>Folytatom mikrofon nélkül</button>
+      </div>
+    </section>
+  </main>
+
+  <section id="panel" class="tile">
+    <div id="keys">
+      <button id="bRep"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>Ismétlés</button>
+      <button id="bAlt"><svg viewBox="0 0 24 24"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>Máshogy</button>
+      <button id="eye" aria-label="Mikrofon és szünet">
+        <svg class="o" viewBox="0 0 88 88"><circle cx="44" cy="44" r="42.5"/><circle cx="44" cy="44" r="38"/><circle cx="44" cy="44" r="32"/></svg>
+        <svg class="s mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>
+        <svg class="s stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1"/></svg>
+        <svg class="s play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>
+        <svg class="s fwd" viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM18 6v12"/></svg>
+        <svg class="s wait" viewBox="0 0 24 24" stroke-width="4"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
+      </button>
+      <button id="bHint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z"/></svg>Segítség</button>
+      <button id="bPass"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM18 5v14"/></svg>Passz</button>
+    </div>
+    <form id="f"><input id="typed" name="valasz" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Vagy írd be a választ" aria-label="Válasz beírása"><button>Küldés</button></form>
+  </section>
+</div>
+
+<dialog id="dSet" aria-labelledby="hSet">
+  <header><h2 id="hSet" class="dot">Beállítások</h2><button class="ico" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <label class="row"><span>Beszólások<small>Milyen gyakran legyen bunkó</small></span><select id="sZing"><option value="nincs">Soha</option><option value="neha">Néha, váratlanul</option><option value="gyakran">Gyakran</option></select></label>
+  <label class="row"><span>Hang</span><select id="sVoice"><option value="cedar">Cedar</option><option value="marin">Marin</option><option value="ash">Ash</option><option value="ballad">Ballad</option><option value="echo">Echo</option><option value="verse">Verse</option><option value="coral">Coral</option><option value="sage">Sage</option></select></label>
+  <label class="row"><span>Beszéd tempója</span><input type="range" id="sRate" min="0.8" max="1.3" step="0.05"></label>
+  <label class="row"><span>Szünet a válasz után<small>Ennyi ideig nézheted a képet és a leírást</small></span><select id="sGap"><option value="2">2 másodperc</option><option value="5">5 másodperc</option><option value="9">9 másodperc</option><option value="15">15 másodperc</option></select></label>
+  <label class="row"><span>Leírás felolvasása<small>A válasz után a rövid leírást is elmondja</small></span><input type="checkbox" id="sRead"></label>
+  <label class="row"><span>Közbevághatok<small>Kapcsold ki, ha beszéd közben magától elhallgat</small></span><input type="checkbox" id="sBarge"></label>
+  <label class="row"><span>Türelmesebb figyelés<small>Tovább vár, mielőtt késznek veszi a válaszodat</small></span><input type="checkbox" id="sSlow"></label>
+  <label class="row"><span>Hangmodell<small>A takarékos olcsóbb, de gyengébb</small></span><select id="sModel"><option value="gpt-realtime-2.1">A legjobb</option><option value="gpt-realtime-2.1-mini">Takarékos</option></select></label>
+  <div class="row"><span>Eddigi költség<small>Becslés az OpenAI-árlista alapján</small></span><b id="cost" class="dot num">0</b></div>
+  <div class="row"><span>OpenAI-kulcs<small id="kInfo"></small></span><span class="kbtn"><button class="pill" id="bKeyDel">Törlés</button><button class="pill" id="bKey">Csere</button></span></div>
+  <div class="row" style="grid-template-columns:1fr"><span id="pool"></span></div>
+  <button class="big" id="bGen">Új kérdések keresése az interneten</button>
+  <details class="fine"><summary>Műszaki napló</summary><pre id="diag"></pre></details>
+</dialog>
+
+<dialog id="dHist" aria-labelledby="hHist">
+  <header><h2 id="hHist" class="dot">Eddigi kérdések</h2><button class="ico" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div id="sum"></div>
+  <input id="find" type="search" placeholder="Keresés a kérdések között" aria-label="Keresés">
+  <div id="hist"></div>
+  <button class="big" id="bMore" hidden>Régebbiek</button>
+</dialog>
+
+<dialog id="dKey" aria-labelledby="hKey">
+  <header><h2 id="hKey" class="dot">ChatGPT-hang</h2><button class="ico" data-close aria-label="Bezárás"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p class="p">A játékvezető a ChatGPT beszélő modelljével szólal meg. Ehhez egyszer meg kell adnod a saját OpenAI-kulcsodat.</p>
+  <ol class="steps">
+    <li>Lépj be ide: <a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener">platform.openai.com, Billing</a>, és tölts fel egyenleget. Az automatikus feltöltést hagyd kikapcsolva, így nem költhetsz többet ennél.</li>
+    <li>Hozz létre egy kulcsot itt: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">API keys</a>, és másold ki.</li>
+    <li>Illeszd be ide.</li>
+  </ol>
+  <form id="fKey"><input id="kKey" type="password" name="kulcs" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…" aria-label="OpenAI-kulcs"><button>Mentés</button></form>
+  <p id="kTip" role="status"></p>
+  <p class="fine">A kulcs csak ezen a telefonon tárolódik, és csak az OpenAI kapja meg. Másnak ne küldd el. A ChatGPT-előfizetés ezt a használatot nem fedezi, a fogyasztást az OpenAI külön számolja el. A képek a Wikimedia Commonsról töltődnek be.</p>
+</dialog>
+
+<script src="logic.js"></script>
+<script src="szerep.js"></script>
+<script src="elo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
